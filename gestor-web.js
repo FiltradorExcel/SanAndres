@@ -494,7 +494,9 @@ async function cargarNoticias() {
 }
 
 function resetearFormNoticia() {
-    document.getElementById('formNoticia').reset();
+    const form = document.getElementById('formNoticia');
+    form.reset();
+    delete form.dataset.fechaPublicacionOriginal;
     document.getElementById('not_id').value = '';
     document.getElementById('tituloFormNoticia').textContent = 'Publicar Noticia';
     document.getElementById('btnCancelarNoticia').classList.add('hidden');
@@ -504,14 +506,21 @@ document.getElementById('formNoticia')?.addEventListener('submit', async (e) => 
     e.preventDefault();
     showLoader();
     try {
+        const form = e.target;
         const id = document.getElementById('not_id').value;
-        const estado = document.getElementById('not_estado').value;
+        const estado = document.getElementById('not_estado').value.toLowerCase().trim();
+        const esPublicado = estado === 'publicado';
+        const ahora = new Date().toISOString();
+        const fechaPub = esPublicado ? (form.dataset.fechaPublicacionOriginal || ahora) : null;
+
         const payload = {
             titulo: document.getElementById('not_titulo').value.trim(),
             resumen: document.getElementById('not_resumen').value.trim() || null,
             contenido: document.getElementById('not_contenido').value.trim(),
-            estado: estado,
-            fecha_publicacion: estado === 'publicado' ? new Date().toISOString() : null
+            estado,
+            fecha_publicacion: fechaPub,
+            aprobado_por: esPublicado ? currentUser.id : null,
+            aprobado_en: esPublicado ? fechaPub : null
         };
 
         let errorGuardar;
@@ -530,8 +539,9 @@ document.getElementById('formNoticia')?.addEventListener('submit', async (e) => 
         resetearFormNoticia();
         await cargarNoticias();
     } catch (err) {
-        showToast("Error: " + err.message, "error");
-        console.error(err);
+        const infoError = [err.code, err.message, err.details].filter(Boolean).join(' | ');
+        showToast("Error: " + infoError, "error");
+        console.error("Error completo en noticias:", err);
     } finally {
         hideLoader();
     }
@@ -544,11 +554,17 @@ window.editarNoticia = async (id) => {
         return;
     }
     if (data) {
+        const form = document.getElementById('formNoticia');
         document.getElementById('not_id').value = data.id;
         document.getElementById('not_titulo').value = data.titulo;
         document.getElementById('not_resumen').value = data.resumen || '';
         document.getElementById('not_contenido').value = data.contenido;
         document.getElementById('not_estado').value = data.estado;
+        if (data.fecha_publicacion) {
+            form.dataset.fechaPublicacionOriginal = data.fecha_publicacion;
+        } else {
+            delete form.dataset.fechaPublicacionOriginal;
+        }
         document.getElementById('tituloFormNoticia').textContent = 'Editar Noticia';
         document.getElementById('btnCancelarNoticia').classList.remove('hidden');
     }
@@ -601,7 +617,9 @@ async function cargarComunicados() {
 }
 
 function resetearFormComunicado() {
-    document.getElementById('formComunicado').reset();
+    const form = document.getElementById('formComunicado');
+    form.reset();
+    delete form.dataset.fechaPublicacionOriginal;
     document.getElementById('com_id').value = '';
     document.getElementById('tituloFormComunicado').textContent = 'Emitir Comunicado';
     document.getElementById('btnCancelarComunicado').classList.add('hidden');
@@ -611,11 +629,15 @@ document.getElementById('formComunicado')?.addEventListener('submit', async (e) 
     e.preventDefault();
     showLoader();
     try {
+        const form = e.target;
         const id = document.getElementById('com_id').value;
         const titulo = document.getElementById('com_titulo').value.trim();
         const contenido = document.getElementById('com_contenido').value.trim();
-        const prioridad = document.getElementById('com_prioridad').value.toLowerCase();
-        const estado = document.getElementById('com_estado').value.toLowerCase();
+        const prioridad = document.getElementById('com_prioridad').value.toLowerCase().trim();
+        const estado = document.getElementById('com_estado').value.toLowerCase().trim();
+        const esPublicado = estado === 'publicado';
+        const ahora = new Date().toISOString();
+        const fechaPub = esPublicado ? (form.dataset.fechaPublicacionOriginal || ahora) : null;
 
         if (titulo.length < 3) {
             throw new Error("El título debe tener al menos 3 caracteres.");
@@ -626,7 +648,9 @@ document.getElementById('formComunicado')?.addEventListener('submit', async (e) 
             contenido,
             prioridad,
             estado,
-            fecha_publicacion: estado === 'publicado' ? new Date().toISOString() : null
+            fecha_publicacion: fechaPub,
+            aprobado_por: esPublicado ? currentUser.id : null,
+            aprobado_en: esPublicado ? fechaPub : null
         };
 
         let errorGuardar;
@@ -645,8 +669,9 @@ document.getElementById('formComunicado')?.addEventListener('submit', async (e) 
         resetearFormComunicado();
         await cargarComunicados();
     } catch (err) {
-        showToast("Error: " + err.message, "error");
-        console.error(err);
+        const infoError = [err.code, err.message, err.details].filter(Boolean).join(' | ');
+        showToast("Error: " + infoError, "error");
+        console.error("Error completo en comunicados:", err);
     } finally {
         hideLoader();
     }
@@ -659,11 +684,17 @@ window.editarComunicado = async (id) => {
         return;
     }
     if (data) {
+        const form = document.getElementById('formComunicado');
         document.getElementById('com_id').value = data.id;
         document.getElementById('com_titulo').value = data.titulo;
         document.getElementById('com_contenido').value = data.contenido;
         document.getElementById('com_prioridad').value = data.prioridad;
         document.getElementById('com_estado').value = data.estado;
+        if (data.fecha_publicacion) {
+            form.dataset.fechaPublicacionOriginal = data.fecha_publicacion;
+        } else {
+            delete form.dataset.fechaPublicacionOriginal;
+        }
         document.getElementById('tituloFormComunicado').textContent = 'Editar Comunicado';
         document.getElementById('btnCancelarComunicado').classList.remove('hidden');
     }
@@ -687,7 +718,6 @@ window.eliminarComunicado = async (id) => {
         hideLoader();
     }
 };
-
 // ==========================================
 // INICIALIZACIÓN
 // ==========================================
